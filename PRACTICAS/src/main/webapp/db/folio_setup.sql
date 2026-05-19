@@ -1,23 +1,12 @@
 -- =====================================================================
 -- FOLIO - Biblioteca Digital
 -- Script de inicialización completo para PostgreSQL.
--- ---------------------------------------------------------------------
---   Base de datos:  folio_biblioteca
---   Encoding:       UTF-8
---   Esquema:        tb_usuario · clientes · tb_libro · tb_pedido · tb_pedido_item
---   Semilla:        90 libros (10 por cada una de las 9 categorías)
--- ---------------------------------------------------------------------
--- Ejecutar:
---   1)  CREATE DATABASE folio_biblioteca WITH ENCODING 'UTF8' LC_COLLATE='es_EC.UTF-8' LC_CTYPE='es_EC.UTF-8' TEMPLATE=template0;
---   2)  \c folio_biblioteca
---   3)  \i folio_setup.sql
 -- =====================================================================
 
 SET client_encoding = 'UTF8';
-SET standard_conforming_strings = ON;
 
 -- ---------------------------------------------------------------------
--- 0. Limpieza idempotente (orden inverso por las FKs)
+-- 0. Limpieza total (El orden inverso es obligatorio por las Foreign Keys)
 -- ---------------------------------------------------------------------
 DROP TABLE IF EXISTS tb_pedido_item CASCADE;
 DROP TABLE IF EXISTS tb_pedido      CASCADE;
@@ -29,120 +18,117 @@ DROP TABLE IF EXISTS tb_usuario     CASCADE;
 -- 1. tb_usuario  — Cuentas con rol (CLIENTE / EMPLEADO / ADMIN)
 -- =====================================================================
 CREATE TABLE tb_usuario (
-    id               SERIAL       PRIMARY KEY,
-    nombre           VARCHAR(80)  NOT NULL,
-    apellido         VARCHAR(80)  NOT NULL,
-    cedula           VARCHAR(20)  UNIQUE NOT NULL,
-    fecha_nacimiento DATE,
-    estado_civil     VARCHAR(20),
-    genero           CHAR(1),
-    provincia        VARCHAR(60),
-    ciudad           VARCHAR(60),
-    direccion        VARCHAR(200),
-    telefono         VARCHAR(20),
-    correo           VARCHAR(120) UNIQUE NOT NULL,
-    clave            VARCHAR(120) NOT NULL,
-    foto_perfil      VARCHAR(200),
-    rol              VARCHAR(20)  NOT NULL DEFAULT 'CLIENTE'
-                                  CHECK (rol IN ('CLIENTE','EMPLEADO','ADMIN')),
-    activo           BOOLEAN      NOT NULL DEFAULT TRUE,   -- false = cuenta suspendida
-    creado_en        TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+                            id               SERIAL       PRIMARY KEY,
+                            nombre           VARCHAR(80)  NOT NULL,
+                            apellido         VARCHAR(80)  NOT NULL,
+                            cedula           VARCHAR(20)  UNIQUE NOT NULL,
+                            fecha_nacimiento DATE,
+                            estado_civil     VARCHAR(20),
+                            genero           CHAR(1),
+                            provincia        VARCHAR(60),
+                            ciudad           VARCHAR(60),
+                            direccion        VARCHAR(200),
+                            telefono         VARCHAR(20),
+                            correo           VARCHAR(120) UNIQUE NOT NULL,
+                            clave            VARCHAR(120) NOT NULL,
+                            foto_perfil      VARCHAR(200),
+                            rol              VARCHAR(20)  NOT NULL DEFAULT 'CLIENTE'
+                                CHECK (rol IN ('CLIENTE','EMPLEADO','ADMIN')),
+                            activo           BOOLEAN      NOT NULL DEFAULT TRUE,
+                            creado_en        TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX idx_tb_usuario_correo ON tb_usuario (correo);
 CREATE INDEX idx_tb_usuario_rol    ON tb_usuario (rol);
 CREATE INDEX idx_tb_usuario_activo ON tb_usuario (activo);
 
 -- =====================================================================
--- 2. clientes  — Tabla auxiliar legada (ClienteDAO la usa para insertar)
+-- 2. clientes  — Tabla auxiliar legada
 -- =====================================================================
 CREATE TABLE clientes (
-    id           SERIAL       PRIMARY KEY,
-    nombre       VARCHAR(120) NOT NULL,
-    cedula       VARCHAR(20)  UNIQUE NOT NULL,
-    estado_civil VARCHAR(20),
-    correo       VARCHAR(120) UNIQUE NOT NULL,
-    password     VARCHAR(120) NOT NULL,
-    creado_en    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+                          id           SERIAL       PRIMARY KEY,
+                          nombre       VARCHAR(120) NOT NULL,
+                          cedula       VARCHAR(20)  UNIQUE NOT NULL,
+                          estado_civil VARCHAR(20),
+                          correo       VARCHAR(120) UNIQUE NOT NULL,
+                          password     VARCHAR(120) NOT NULL,
+                          creado_en    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- =====================================================================
--- 3. tb_libro  — Catálogo (consultado por LibroDAO)
+-- 3. tb_libro  — Catálogo
 -- =====================================================================
 CREATE TABLE tb_libro (
-    id         VARCHAR(60)  PRIMARY KEY,            -- slug legible (clave de negocio)
-    titulo     VARCHAR(200) NOT NULL,
-    autor      VARCHAR(200) NOT NULL,
-    isbn       VARCHAR(20)  UNIQUE NOT NULL,
-    precio     NUMERIC(8,2) NOT NULL CHECK (precio >= 0),
-    stock      INTEGER      NOT NULL DEFAULT 0 CHECK (stock >= 0),
-    imagen     VARCHAR(500),
-    paginas    INTEGER      NOT NULL DEFAULT 200 CHECK (paginas > 0),
-    categoria  VARCHAR(60)  NOT NULL,
-    creado_en  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+                          id         VARCHAR(60)  PRIMARY KEY,
+                          titulo     VARCHAR(200) NOT NULL,
+                          autor      VARCHAR(200) NOT NULL,
+                          isbn       VARCHAR(20)  UNIQUE NOT NULL,
+                          precio     NUMERIC(8,2) NOT NULL CHECK (precio >= 0),
+                          stock      INTEGER      NOT NULL DEFAULT 0 CHECK (stock >= 0),
+                          imagen     VARCHAR(500),
+                          paginas    INTEGER      NOT NULL DEFAULT 200 CHECK (paginas > 0),
+                          categoria  VARCHAR(60)  NOT NULL,
+                          creado_en  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX idx_tb_libro_categoria ON tb_libro (categoria);
 CREATE INDEX idx_tb_libro_autor     ON tb_libro (autor);
 
 -- =====================================================================
--- 4. tb_pedido  — Cabecera de pedido (post-checkout)
+-- 4. tb_pedido  — Cabecera de pedido
 -- =====================================================================
 CREATE TABLE tb_pedido (
-    id            SERIAL        PRIMARY KEY,
-    usuario_id    INTEGER       REFERENCES tb_usuario(id) ON DELETE SET NULL,
-    fecha         TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    subtotal      NUMERIC(10,2) NOT NULL CHECK (subtotal >= 0),
-    iva           NUMERIC(10,2) NOT NULL CHECK (iva      >= 0),
-    total         NUMERIC(10,2) NOT NULL CHECK (total    >= 0),
-    estado        VARCHAR(20)   NOT NULL DEFAULT 'PAGADO'
-                                CHECK (estado IN ('PENDIENTE','PAGADO','ENVIADO','ENTREGADO','CANCELADO')),
-    marca_tarjeta VARCHAR(30),
-    ultimos4      CHAR(4)
+                           id            SERIAL        PRIMARY KEY,
+                           usuario_id    INTEGER       REFERENCES tb_usuario(id) ON DELETE SET NULL,
+                           fecha         TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                           subtotal      NUMERIC(10,2) NOT NULL CHECK (subtotal >= 0),
+                           iva           NUMERIC(10,2) NOT NULL CHECK (iva      >= 0),
+                           total         NUMERIC(10,2) NOT NULL CHECK (total    >= 0),
+                           estado        VARCHAR(20)   NOT NULL DEFAULT 'PAGADO'
+                               CHECK (estado IN ('PENDIENTE','PAGADO','ENVIADO','ENTREGADO','CANCELADO')),
+                           marca_tarjeta VARCHAR(30),
+                           ultimos4      CHAR(4)
 );
 CREATE INDEX idx_tb_pedido_usuario ON tb_pedido (usuario_id);
 CREATE INDEX idx_tb_pedido_fecha   ON tb_pedido (fecha DESC);
 
 -- =====================================================================
--- 5. tb_pedido_item  — Líneas de detalle por pedido
+-- 5. tb_pedido_item  — Líneas de detalle
 -- =====================================================================
 CREATE TABLE tb_pedido_item (
-    id              SERIAL       PRIMARY KEY,
-    pedido_id       INTEGER      NOT NULL REFERENCES tb_pedido(id) ON DELETE CASCADE,
-    libro_id        VARCHAR(60)  NOT NULL REFERENCES tb_libro(id),
-    cantidad        INTEGER      NOT NULL CHECK (cantidad > 0),
-    precio_unitario NUMERIC(8,2) NOT NULL CHECK (precio_unitario >= 0)
+                                id              SERIAL       PRIMARY KEY,
+                                pedido_id       INTEGER      NOT NULL REFERENCES tb_pedido(id) ON DELETE CASCADE,
+                                libro_id        VARCHAR(60)  NOT NULL REFERENCES tb_libro(id),
+                                cantidad        INTEGER      NOT NULL CHECK (cantidad > 0),
+                                precio_unitario NUMERIC(8,2) NOT NULL CHECK (precio_unitario >= 0)
 );
 CREATE INDEX idx_tb_pedido_item_pedido ON tb_pedido_item (pedido_id);
 CREATE INDEX idx_tb_pedido_item_libro  ON tb_pedido_item (libro_id);
 
 -- =====================================================================
--- 6. Cuentas semilla (credenciales de prueba para los 3 roles)
+-- 6. Cuentas semilla (YA ACTUALIZADAS A .COM)
 -- =====================================================================
 INSERT INTO tb_usuario
-    (nombre, apellido, cedula, fecha_nacimiento, estado_civil, genero,
-     provincia, ciudad, direccion, telefono, correo, clave, foto_perfil, rol)
+(nombre, apellido, cedula, fecha_nacimiento, estado_civil, genero,
+ provincia, ciudad, direccion, telefono, correo, clave, foto_perfil, rol)
 VALUES
-('Alejandro','Ojeda Admin','1700000001','1995-05-20','Soltero','M',
- 'Pichincha','Quito','Av. Isabel La Católica N23-52','0991234567',
- 'admin@folio.ec','admin123',NULL,'ADMIN'),
+    ('Alejandro','Ojeda Admin','1700000001','1995-05-20','Soltero','M',
+     'Pichincha','Quito','Av. Isabel La Católica N23-52','0991234567',
+     'admin@folio.com','admin123',NULL,'ADMIN'),
 
-('Carla','Pérez Empleada','1700000002','1996-09-12','Soltero','F',
- 'Pichincha','Quito','Av. 6 de Diciembre N32-10','0992345678',
- 'empleado@folio.ec','empleado123',NULL,'EMPLEADO'),
+    ('Carla','Pérez Empleada','1700000002','1996-09-12','Soltero','F',
+     'Pichincha','Quito','Av. 6 de Diciembre N32-10','0992345678',
+     'empleado@folio.com','empleado123',NULL,'EMPLEADO'),
 
-('María Elena','Rivera','1700000003','1998-03-04','Soltero','F',
- 'Pichincha','Quito','Calle Las Casas y 9 de Octubre','0993456789',
- 'cliente@folio.ec','cliente123',NULL,'CLIENTE');
+    ('María Elena','Rivera','1700000003','1998-03-04','Soltero','F',
+     'Pichincha','Quito','Calle Las Casas y 9 de Octubre','0993456789',
+     'cliente@folio.com','cliente123',NULL,'CLIENTE');
 
 -- =====================================================================
--- 7. tb_libro  — 90 libros: 10 por cada una de 9 categorías
--- ---------------------------------------------------------------------
--- Columnas: id (slug)  ·  titulo  ·  autor  ·  isbn  ·  precio  ·  stock
---           imagen (URL openlibrary)  ·  paginas  ·  categoria
+-- 7. tb_libro  — 90 libros
 -- =====================================================================
 INSERT INTO tb_libro
-    (id, titulo, autor, isbn, precio, stock, imagen, paginas, categoria) VALUES
+(id, titulo, autor, isbn, precio, stock, imagen, paginas, categoria) VALUES
 
--- =================== 1) LITERATURA LATINOAMERICANA (10) ===================
+-- 1) LITERATURA LATINOAMERICANA
 ('cien-anios-soledad',        'Cien años de soledad',                  'Gabriel García Márquez',   '9780307474728', 18.90, 50, 'https://covers.openlibrary.org/b/isbn/9780307474728-L.jpg',  471, 'latinoamericana'),
 ('el-aleph',                  'El Aleph',                              'Jorge Luis Borges',        '9788499089515', 15.50, 35, 'https://covers.openlibrary.org/b/isbn/9788499089515-L.jpg',  224, 'latinoamericana'),
 ('rayuela',                   'Rayuela',                               'Julio Cortázar',           '9788437604572', 21.00, 28, 'https://covers.openlibrary.org/b/isbn/9788437604572-L.jpg',  736, 'latinoamericana'),
@@ -154,7 +140,7 @@ INSERT INTO tb_libro
 ('ficciones-borges',          'Ficciones',                             'Jorge Luis Borges',        '9780802130303', 16.80, 22, 'https://covers.openlibrary.org/b/isbn/9780802130303-L.jpg',  174, 'latinoamericana'),
 ('conversacion-catedral',     'Conversación en La Catedral',           'Mario Vargas Llosa',       '9788420471846', 23.30, 20, 'https://covers.openlibrary.org/b/isbn/9788420471846-L.jpg',  697, 'latinoamericana'),
 
--- =================== 2) CLÁSICOS MUNDIALES (10) ===================
+-- 2) CLÁSICOS MUNDIALES
 ('don-quijote',               'Don Quijote de la Mancha',              'Miguel de Cervantes',      '9780142437230', 25.00, 40, 'https://covers.openlibrary.org/b/isbn/9780142437230-L.jpg', 1056, 'clasicos'),
 ('orgullo-prejuicio',         'Orgullo y Prejuicio',                   'Jane Austen',              '9780141439518', 12.80, 45, 'https://covers.openlibrary.org/b/isbn/9780141439518-L.jpg',  432, 'clasicos'),
 ('crimen-castigo',            'Crimen y Castigo',                      'Fiódor Dostoyevski',       '9780143058144', 19.50, 30, 'https://covers.openlibrary.org/b/isbn/9780143058144-L.jpg',  671, 'clasicos'),
@@ -166,7 +152,7 @@ INSERT INTO tb_libro
 ('guerra-y-paz',              'Guerra y Paz',                          'Lev Tolstói',              '9781400079988', 27.50, 18, 'https://covers.openlibrary.org/b/isbn/9781400079988-L.jpg', 1296, 'clasicos'),
 ('moby-dick',                 'Moby Dick',                             'Herman Melville',          '9780142437247', 17.60, 30, 'https://covers.openlibrary.org/b/isbn/9780142437247-L.jpg',  720, 'clasicos'),
 
--- =================== 3) CIENCIA FICCIÓN Y DISTOPÍA (10) ===================
+-- 3) CIENCIA FICCIÓN Y DISTOPÍA
 ('1984',                      '1984',                                  'George Orwell',            '9780451524935', 16.00, 60, 'https://covers.openlibrary.org/b/isbn/9780451524935-L.jpg',  328, 'ciencia'),
 ('fahrenheit-451',            'Fahrenheit 451',                        'Ray Bradbury',             '9781451673319', 13.90, 45, 'https://covers.openlibrary.org/b/isbn/9781451673319-L.jpg',  249, 'ciencia'),
 ('mundo-feliz',               'Un mundo feliz',                        'Aldous Huxley',            '9780060850524', 14.50, 38, 'https://covers.openlibrary.org/b/isbn/9780060850524-L.jpg',  311, 'ciencia'),
@@ -178,7 +164,7 @@ INSERT INTO tb_libro
 ('cuento-criada',             'El cuento de la criada',                'Margaret Atwood',          '9780385490818', 18.20, 36, 'https://covers.openlibrary.org/b/isbn/9780385490818-L.jpg',  311, 'ciencia'),
 ('neuromante',                'Neuromante',                            'William Gibson',           '9780441569595', 17.30, 20, 'https://covers.openlibrary.org/b/isbn/9780441569595-L.jpg',  271, 'ciencia'),
 
--- =================== 4) TECNOLOGÍA E INGENIERÍA (10) ===================
+-- 4) TECNOLOGÍA E INGENIERÍA
 ('clean-code',                'Clean Code',                            'Robert C. Martin',         '9780132350884', 32.00, 40, 'https://covers.openlibrary.org/b/isbn/9780132350884-L.jpg',  464, 'tecnologia'),
 ('pragmatic-programmer',      'The Pragmatic Programmer',              'Andrew Hunt & David Thomas','9780201616224', 29.90, 35, 'https://covers.openlibrary.org/b/isbn/9780201616224-L.jpg',  352, 'tecnologia'),
 ('design-patterns',           'Design Patterns',                       'Erich Gamma et al.',       '9780201633610', 38.00, 25, 'https://covers.openlibrary.org/b/isbn/9780201633610-L.jpg',  395, 'tecnologia'),
@@ -190,7 +176,7 @@ INSERT INTO tb_libro
 ('cracking-interview',        'Cracking the Coding Interview',         'Gayle Laakmann McDowell',  '9780984782857', 35.00, 38, 'https://covers.openlibrary.org/b/isbn/9780984782857-L.jpg',  696, 'tecnologia'),
 ('domain-driven-design',      'Domain-Driven Design',                  'Eric Evans',               '9780321125217', 42.80, 20, 'https://covers.openlibrary.org/b/isbn/9780321125217-L.jpg',  560, 'tecnologia'),
 
--- =================== 5) HISTORIA Y FILOSOFÍA (10) ===================
+-- 5) HISTORIA Y FILOSOFÍA
 ('sapiens',                   'Sapiens: De animales a dioses',         'Yuval Noah Harari',        '9780062316097', 22.50, 50, 'https://covers.openlibrary.org/b/isbn/9780062316097-L.jpg',  496, 'historia'),
 ('la-republica',              'La República',                          'Platón',                   '9788420674063', 14.80, 30, 'https://covers.openlibrary.org/b/isbn/9788420674063-L.jpg',  528, 'historia'),
 ('zaratustra',                'Así habló Zaratustra',                  'Friedrich Nietzsche',      '9788420651613', 16.40, 24, 'https://covers.openlibrary.org/b/isbn/9780140441185-L.jpg?default=false',  432, 'historia'),
@@ -202,7 +188,7 @@ INSERT INTO tb_libro
 ('breve-historia-tiempo',     'Breve historia del tiempo',             'Stephen Hawking',          '9780553380163', 17.80, 22, 'https://covers.openlibrary.org/b/isbn/9780553380163-L.jpg',  256, 'historia'),
 ('etica-amador',              'Ética para Amador',                     'Fernando Savater',         '9788434453982', 13.20, 30, 'https://covers.openlibrary.org/b/isbn/9788434453982-L.jpg',  192, 'historia'),
 
--- =================== 6) FANTASÍA Y ÉPICA (10) ===================
+-- 6) FANTASÍA Y ÉPICA
 ('comunidad-anillo',          'La Comunidad del Anillo',               'J.R.R. Tolkien',           '9780547928210', 28.50, 40, 'https://covers.openlibrary.org/b/isbn/9780547928210-L.jpg',  423, 'fantasia'),
 ('dos-torres',                'Las Dos Torres',                        'J.R.R. Tolkien',           '9780547928203', 26.00, 35, 'https://covers.openlibrary.org/b/isbn/9780547928203-L.jpg',  352, 'fantasia'),
 ('retorno-rey',               'El Retorno del Rey',                    'J.R.R. Tolkien',           '9780547928197', 27.80, 32, 'https://covers.openlibrary.org/b/isbn/9780547928197-L.jpg',  464, 'fantasia'),
@@ -214,7 +200,7 @@ INSERT INTO tb_libro
 ('mistborn-imperio-final',    'Mistborn: El Imperio Final',            'Brandon Sanderson',        '9780765311788', 24.20, 24, 'https://covers.openlibrary.org/b/isbn/9780765311788-L.jpg',  657, 'fantasia'),
 ('buenos-presagios',          'Buenos Presagios',                      'Terry Pratchett & Neil Gaiman', '9780060853983', 18.40, 20, 'https://covers.openlibrary.org/b/isbn/9780060853983-L.jpg',  412, 'fantasia'),
 
--- =================== 7) BIOGRAFÍAS (10) ===================
+-- 7) BIOGRAFÍAS
 ('steve-jobs',                'Steve Jobs',                            'Walter Isaacson',          '9781451648539', 27.90, 35, 'https://covers.openlibrary.org/b/isbn/9781451648539-L.jpg',  656, 'biografias'),
 ('yo-malala',                 'Yo soy Malala',                         'Malala Yousafzai',         '9780316322409', 18.20, 28, 'https://covers.openlibrary.org/b/isbn/9780316322409-L.jpg',  327, 'biografias'),
 ('largo-camino',              'Un largo camino hacia la libertad',     'Nelson Mandela',           '9780316548182', 25.40, 22, 'https://covers.openlibrary.org/b/isbn/9780316548182-L.jpg',  656, 'biografias'),
@@ -226,7 +212,7 @@ INSERT INTO tb_libro
 ('autobiografia-franklin',    'Autobiografía de Benjamin Franklin',    'Benjamin Franklin',        '9780300098587', 16.50, 14, 'https://covers.openlibrary.org/b/isbn/9780300098587-L.jpg',  240, 'biografias'),
 ('aliento-aire',              'Cuando el aliento se vuelve aire',      'Paul Kalanithi',           '9780812988406', 19.90, 16, 'https://covers.openlibrary.org/b/isbn/9780812988406-L.jpg',  256, 'biografias'),
 
--- =================== 8) DESARROLLO PERSONAL (10) ===================
+-- 8) DESARROLLO PERSONAL
 ('habitos-atomicos',          'Hábitos Atómicos',                      'James Clear',              '9780735211292', 19.50, 60, 'https://covers.openlibrary.org/b/isbn/9780735211292-L.jpg',  320, 'desarrollo'),
 ('7-habitos',                 'Los 7 Hábitos de la Gente Altamente Efectiva', 'Stephen R. Covey',  '9781982137274', 20.90, 45, 'https://covers.openlibrary.org/b/isbn/9781982137274-L.jpg',  432, 'desarrollo'),
 ('poder-ahora',               'El Poder del Ahora',                    'Eckhart Tolle',            '9781577314806', 16.80, 38, 'https://covers.openlibrary.org/b/isbn/9781577314806-L.jpg',  236, 'desarrollo'),
@@ -238,7 +224,7 @@ INSERT INTO tb_libro
 ('inteligencia-emocional',    'Inteligencia Emocional',                'Daniel Goleman',           '9780553804911', 19.80, 26, 'https://covers.openlibrary.org/b/isbn/9780553804911-L.jpg',  384, 'desarrollo'),
 ('padre-rico',                'Padre Rico, Padre Pobre',               'Robert T. Kiyosaki',       '9781612680194', 17.50, 36, 'https://covers.openlibrary.org/b/isbn/9781612680194-L.jpg',  336, 'desarrollo'),
 
--- =================== 9) MANGA (10) ===================
+-- 9) MANGA
 ('one-piece-1',               'One Piece — Tomo 1',                    'Eiichiro Oda',             '9784088725093',  9.90, 80, 'https://covers.openlibrary.org/b/isbn/9784088725093-L.jpg',  216, 'manga'),
 ('naruto-1',                  'Naruto — Tomo 1',                       'Masashi Kishimoto',        '9784088725369',  8.90, 70, 'https://covers.openlibrary.org/b/isbn/9781591163589-L.jpg?default=false',  200, 'manga'),
 ('berserk-1',                 'Berserk — Volumen 1',                   'Kentaro Miura',            '9781593070205', 12.50, 40, 'https://covers.openlibrary.org/b/isbn/9781593070205-L.jpg',  232, 'manga'),
@@ -251,12 +237,11 @@ INSERT INTO tb_libro
 ('fullmetal-1',               'Fullmetal Alchemist — Volumen 1',       'Hiromu Arakawa',           '9781591169208', 10.50, 38, 'https://covers.openlibrary.org/b/isbn/9781591169208-L.jpg',  192, 'manga');
 
 -- =====================================================================
--- 8. Pedidos semilla — un par de compras del usuario CLIENTE
---    para que el perfil/admin tengan algo que mostrar de entrada.
+-- 8. Pedidos semilla (ACTUALIZADO A .COM)
 -- =====================================================================
 WITH cliente AS (
-    SELECT id FROM tb_usuario WHERE correo = 'cliente@folio.ec' LIMIT 1
-)
+    SELECT id FROM tb_usuario WHERE correo = 'cliente@folio.com' LIMIT 1
+    )
 INSERT INTO tb_pedido (usuario_id, subtotal, iva, total, estado, marca_tarjeta, ultimos4)
 SELECT id, 38.40, 5.76, 44.16, 'PAGADO', 'VISA', '4242' FROM cliente
 UNION ALL
@@ -265,9 +250,9 @@ SELECT id, 22.50, 3.38, 25.88, 'ENTREGADO', 'MASTERCARD', '5454' FROM cliente;
 -- Las dos cabeceras anteriores reciben ids consecutivos. Sus líneas:
 WITH p1 AS (
     SELECT id FROM tb_pedido WHERE marca_tarjeta = 'VISA' AND ultimos4 = '4242' LIMIT 1
-), p2 AS (
-    SELECT id FROM tb_pedido WHERE marca_tarjeta = 'MASTERCARD' AND ultimos4 = '5454' LIMIT 1
-)
+    ), p2 AS (
+SELECT id FROM tb_pedido WHERE marca_tarjeta = 'MASTERCARD' AND ultimos4 = '5454' LIMIT 1
+    )
 INSERT INTO tb_pedido_item (pedido_id, libro_id, cantidad, precio_unitario)
 SELECT id, 'cien-anios-soledad', 1, 18.90 FROM p1
 UNION ALL
@@ -276,32 +261,13 @@ UNION ALL
 SELECT id, 'sapiens',            1, 22.50 FROM p2;
 
 -- =====================================================================
--- 9. Hot-fix de portadas — algunas URLs ISBN-based de Open Library
---    no devolvían imagen. Las reemplazamos por URLs estables.
+-- 9. Hot-fix de portadas
 -- =====================================================================
--- Open Library expone su CDN para hotlinking. Con ?default=false devuelve
--- 404 si no hay portada → el <object> en el frontend muestra el fallback
--- dorado en lugar del icono de imagen rota.
-
 UPDATE tb_libro SET imagen = 'https://covers.openlibrary.org/b/isbn/9780140441185-L.jpg?default=false'
- WHERE id = 'zaratustra';
-
+WHERE id = 'zaratustra';
 UPDATE tb_libro SET imagen = 'https://covers.openlibrary.org/b/isbn/9781591163589-L.jpg?default=false'
- WHERE id = 'naruto-1';
-
+WHERE id = 'naruto-1';
 UPDATE tb_libro SET imagen = 'https://covers.openlibrary.org/b/isbn/9781632361424-L.jpg?default=false'
- WHERE id = 'hajime-ippo-1';
-
+WHERE id = 'hajime-ippo-1';
 UPDATE tb_libro SET imagen = 'https://covers.openlibrary.org/b/isbn/9781569319208-L.jpg?default=false'
- WHERE id = 'dragon-ball-1';
-
--- ---------------------------------------------------------------------
--- 10. Verificación rápida (no falla — sólo informa)
--- ---------------------------------------------------------------------
-SELECT categoria, COUNT(*) AS total
-FROM tb_libro
-GROUP BY categoria
-ORDER BY categoria;
-
-SELECT rol, COUNT(*) AS cuentas FROM tb_usuario GROUP BY rol;
-SELECT COUNT(*) AS pedidos_semilla FROM tb_pedido;
+WHERE id = 'dragon-ball-1';
