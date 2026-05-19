@@ -28,20 +28,25 @@ public class PedidoDAO {
 
     private static final String SQL_INSERT_PEDIDO =
             "INSERT INTO tb_pedido (usuario_id, subtotal, iva, total, estado, marca_tarjeta, ultimos4) " +
-            "VALUES (?, ?, ?, ?, ?, ?, ?)";
+                    "VALUES (?, ?, ?, ?, ?, ?, ?)";
 
     private static final String SQL_INSERT_ITEM =
             "INSERT INTO tb_pedido_item (pedido_id, libro_id, cantidad, precio_unitario) " +
-            "VALUES (?, ?, ?, ?)";
+                    "VALUES (?, ?, ?, ?)";
 
     private static final String SQL_LISTAR_USUARIO =
             "SELECT id, usuario_id, fecha, subtotal, iva, total, estado, marca_tarjeta, ultimos4 " +
-            "FROM tb_pedido WHERE usuario_id = ? ORDER BY fecha DESC";
+                    "FROM tb_pedido WHERE usuario_id = ? ORDER BY fecha DESC";
 
     private static final String SQL_LISTAR_ITEMS =
             "SELECT i.id, i.pedido_id, i.libro_id, i.cantidad, i.precio_unitario, l.titulo " +
-            "FROM tb_pedido_item i LEFT JOIN tb_libro l ON l.id = i.libro_id " +
-            "WHERE i.pedido_id = ?";
+                    "FROM tb_pedido_item i LEFT JOIN tb_libro l ON l.id = i.libro_id " +
+                    "WHERE i.pedido_id = ?";
+
+    // --- NUEVA CONSULTA GLOBAL PARA EL DASHBOARD DE ADMIN ---
+    private static final String SQL_LISTAR_TODOS =
+            "SELECT id, usuario_id, fecha, subtotal, iva, total, estado, marca_tarjeta, ultimos4 " +
+                    "FROM tb_pedido ORDER BY fecha DESC";
 
     /**
      * Crea un pedido a partir del carrito + datos de pago. Devuelve
@@ -107,6 +112,44 @@ public class PedidoDAO {
             }
         } catch (SQLException ex) {
             System.err.println("[PedidoDAO] listarPorUsuario: " + ex.getMessage());
+        }
+        return pedidos;
+    }
+
+    /** Lista TODOS los pedidos del sistema para el Dashboard Administrativo. */
+    public List<Pedido> listarTodos() {
+        List<Pedido> pedidos = new ArrayList<>();
+        try (Connection con = Conexion.getConnection()) {
+            if (con == null) return pedidos;
+
+            // 1. Traer todos los pedidos sin filtrar por usuario
+            try (PreparedStatement ps = con.prepareStatement(SQL_LISTAR_TODOS);
+                 ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) pedidos.add(mapear(rs));
+            }
+
+            // 2. Cargar los items de cada pedido para que el reporte sea exacto
+            for (Pedido p : pedidos) {
+                try (PreparedStatement psi = con.prepareStatement(SQL_LISTAR_ITEMS)) {
+                    psi.setInt(1, p.getId());
+                    try (ResultSet rs = psi.executeQuery()) {
+                        List<ItemPedido> items = new ArrayList<>();
+                        while (rs.next()) {
+                            ItemPedido it = new ItemPedido();
+                            it.setId(rs.getInt("id"));
+                            it.setPedidoId(rs.getInt("pedido_id"));
+                            it.setLibroId(rs.getString("libro_id"));
+                            it.setTituloLibro(rs.getString("titulo"));
+                            it.setCantidad(rs.getInt("cantidad"));
+                            it.setPrecioUnitario(rs.getDouble("precio_unitario"));
+                            items.add(it);
+                        }
+                        p.setItems(items);
+                    }
+                }
+            }
+        } catch (SQLException ex) {
+            System.err.println("[PedidoDAO] listarTodos: " + ex.getMessage());
         }
         return pedidos;
     }

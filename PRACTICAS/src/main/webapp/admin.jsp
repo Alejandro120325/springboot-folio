@@ -69,7 +69,7 @@
                 default:           texto = null;
             }
             if (texto != null) { %>
-            <div class="mensaje <%= clase %>"><i class="fas fa-info-circle"></i> <%= texto %></div>
+        <div class="mensaje <%= clase %>"><i class="fas fa-info-circle"></i> <%= texto %></div>
         <%  } } %>
 
         <% if ("dashboard".equals(sec)) {
@@ -208,9 +208,9 @@
         </section>
 
         <% } else if ("ventas".equals(sec)) {
-            List<Pedido> todosLosPedidos = new PedidoDAO().listarPorUsuario(usrActivo.getId());
-            // NOTA: para un dashboard real "global" se requeriría un método listarTodos() en PedidoDAO.
-            // Como demo, mostramos los del admin actual + agregados.
+            // AQUI ESTÁ EL CAMBIO: Se usa listarTodos() en lugar de listarPorUsuario()
+            List<Pedido> todosLosPedidos = new PedidoDAO().listarTodos();
+
             SimpleDateFormat fmtRep = new SimpleDateFormat("dd/MM/yyyy HH:mm");
             double sumaSubt = 0, sumaIva = 0, sumaTot = 0;
             for (Pedido p : todosLosPedidos) {
@@ -231,10 +231,10 @@
                     <h3><i class="fas fa-chart-bar"></i> Reporte Detallado de Ventas</h3>
                 </div>
                 <% if (todosLosPedidos.isEmpty()) { %>
-                    <p style="text-align:center; color:var(--color-texto-suave); padding:3rem;">
-                        <i class="fas fa-receipt" style="font-size:2.5rem; opacity:0.3; display:block; margin-bottom:0.8rem;"></i>
-                        Aún no hay ventas que reportar.
-                    </p>
+                <p style="text-align:center; color:var(--color-texto-suave); padding:3rem;">
+                    <i class="fas fa-receipt" style="font-size:2.5rem; opacity:0.3; display:block; margin-bottom:0.8rem;"></i>
+                    Aún no hay ventas que reportar.
+                </p>
                 <% } else { %>
                 <table>
                     <thead><tr><th>Pedido</th><th>Fecha</th><th>Cliente</th><th>Items</th><th>Subtotal</th><th>IVA</th><th>Total</th><th>Pago</th></tr></thead>
