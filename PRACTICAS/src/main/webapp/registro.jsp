@@ -14,7 +14,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Registro de cliente &middot; FOLIO</title>
-    <link rel="stylesheet" href="css/estilos.css?v=110">
+    <link rel="stylesheet" href="css/estilos.css?v=111">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -28,7 +28,10 @@
         <h2><i class="fas fa-user-plus" style="color:var(--color-acento);"></i> Crear cuenta nueva</h2>
         <p class="subtitulo">Únete a FOLIO y descubre tu próxima gran lectura.</p>
 
-        <% String error = request.getParameter("error");
+        <% String error = (String) request.getAttribute("error");
+           if (error == null) {
+               error = request.getParameter("error");
+           }
            if (error != null) { %>
         <div class="mensaje error">
             <i class="fas fa-exclamation-triangle"></i> <%= error %>
@@ -54,8 +57,8 @@
             <div class="form-grupo">
                 <label for="cedula">Cédula <span style="color:var(--color-acento);">(Ecuador)</span></label>
                 <input type="text" id="cedula" name="cedula" placeholder="1102345678"
-                       required pattern="[0-9]{10}" maxlength="10" inputmode="numeric">
-                <small>10 dígitos. La validez se verifica en el servidor.</small>
+                       required pattern="[0-9]{10}" maxlength="10" inputmode="numeric" autocomplete="off">
+                <small id="mensajeCedula" class="mensaje-campo" aria-live="polite">La cédula es obligatoria.</small>
             </div>
 
             <div class="form-grupo">
@@ -191,6 +194,119 @@
 
 <%@ include file="WEB-INF/jspf/carrito-drawer.jspf" %>
 <%@ include file="WEB-INF/jspf/footer.jspf" %>
+
+<script>
+    function validarCedulaEcuatoriana(cedula) {
+        if (!/^\d{10}$/.test(cedula)) {
+            return false;
+        }
+
+        const provincia = parseInt(cedula.substring(0, 2), 10);
+        if (provincia < 1 || provincia > 24) {
+            return false;
+        }
+
+        const tercerDigito = parseInt(cedula.charAt(2), 10);
+        if (tercerDigito >= 6) {
+            return false;
+        }
+
+        const coeficientes = [2, 1, 2, 1, 2, 1, 2, 1, 2];
+        let suma = 0;
+
+        for (let i = 0; i < 9; i++) {
+            let valor = parseInt(cedula.charAt(i), 10) * coeficientes[i];
+
+            if (valor > 9) {
+                valor -= 9;
+            }
+
+            suma += valor;
+        }
+
+        const digitoVerificador = suma % 10 === 0 ? 0 : 10 - (suma % 10);
+        const ultimoDigito = parseInt(cedula.charAt(9), 10);
+
+        return digitoVerificador === ultimoDigito;
+    }
+
+    function obtenerMensajeCedula(cedula) {
+        if (!cedula || cedula.trim() === "") {
+            return "La cédula es obligatoria.";
+        }
+
+        if (!/^\d+$/.test(cedula)) {
+            return "La cédula solo debe contener números.";
+        }
+
+        if (cedula.length !== 10) {
+            return "La cédula debe tener exactamente 10 dígitos.";
+        }
+
+        const provincia = parseInt(cedula.substring(0, 2), 10);
+        if (provincia < 1 || provincia > 24) {
+            return "Los dos primeros dígitos no corresponden a una provincia válida del Ecuador.";
+        }
+
+        const tercerDigito = parseInt(cedula.charAt(2), 10);
+        if (tercerDigito >= 6) {
+            return "El tercer dígito no corresponde a una cédula ecuatoriana válida.";
+        }
+
+        if (!validarCedulaEcuatoriana(cedula)) {
+            return "La cédula ingresada no es válida.";
+        }
+
+        return "La cédula es válida.";
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const formulario = document.querySelector('form[action="RegistroServlet"]');
+        const cedulaInput = document.getElementById("cedula");
+        const mensajeCedula = document.getElementById("mensajeCedula");
+
+        if (!formulario || !cedulaInput || !mensajeCedula) {
+            return;
+        }
+
+        function pintarEstadoCedula(mensaje) {
+            const esValida = mensaje === "La cédula es válida.";
+
+            cedulaInput.classList.toggle("input-valido", esValida);
+            cedulaInput.classList.toggle("input-invalido", !esValida && cedulaInput.value.length > 0);
+            mensajeCedula.textContent = mensaje;
+            mensajeCedula.classList.toggle("exito", esValida);
+            mensajeCedula.classList.toggle("error", !esValida);
+            cedulaInput.setCustomValidity(esValida ? "" : mensaje);
+
+            return esValida;
+        }
+
+        function validarCampoCedula() {
+            const valorOriginal = cedulaInput.value;
+
+            if (/\D/.test(valorOriginal)) {
+                cedulaInput.value = valorOriginal.replace(/\D/g, "").slice(0, 10);
+                return pintarEstadoCedula("La cédula solo debe contener números.");
+            }
+
+            cedulaInput.value = valorOriginal.slice(0, 10);
+            return pintarEstadoCedula(obtenerMensajeCedula(cedulaInput.value));
+        }
+
+        cedulaInput.addEventListener("input", validarCampoCedula);
+        cedulaInput.addEventListener("blur", validarCampoCedula);
+
+        formulario.addEventListener("submit", function (event) {
+            if (!validarCampoCedula()) {
+                event.preventDefault();
+                cedulaInput.focus();
+            }
+        });
+
+        validarCampoCedula();
+    });
+</script>
 
 </body>
 </html>

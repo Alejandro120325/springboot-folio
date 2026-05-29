@@ -2,6 +2,7 @@ package ec.edu.ups.controlador;
 
 import ec.edu.ups.dao.UsuarioDAO;
 import ec.edu.ups.modelo.Usuario;
+import ec.edu.ups.util.CedulaEcuatorianaValidator;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.MultipartConfig;
 import jakarta.servlet.annotation.WebServlet;
@@ -39,6 +40,13 @@ public class RegistroServlet extends HttpServlet {
         String telefono = request.getParameter("telefono");
         String correo = request.getParameter("correo");
         String clave = request.getParameter("clave");
+
+        String mensajeCedula = CedulaEcuatorianaValidator.obtenerMensajeCedula(cedula);
+        if (!CedulaEcuatorianaValidator.esCedulaValida(cedula)) {
+            request.setAttribute("error", mensajeCedula);
+            request.getRequestDispatcher("registro.jsp").forward(request, response);
+            return;
+        }
 
         // Lógica de subida de imagen de perfil
         Part filePart = request.getPart("foto");

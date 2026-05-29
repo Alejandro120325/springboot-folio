@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de usuarios - FOLIO Spring Boot</title>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            background: #0f1017;
+            color: #f6edd9;
+            font-family: Arial, sans-serif;
+        }
+
+        main {
+            width: min(720px, 92vw);
+            padding: 36px;
+            border: 1px solid #d8b668;
+            border-radius: 12px;
+            background: #171923;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+        }
+
+        h1 {
+            margin-top: 0;
+            color: #d8b668;
+            font-size: 2rem;
+        }
+
+        article {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 10px;
+            background: #10121a;
+            border: 1px solid rgba(216, 182, 104, 0.35);
+        }
+
+        strong {
+            color: #d8b668;
+        }
+
+        a {
+            color: #d8b668;
+        }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Información de usuarios</h1>
+    <p>Vista HTML generada con Spring Boot, Spring MVC, Thymeleaf y Repository.</p>
+
+    <article th:each="usuario : ${usuarios}">
+        <p><strong>Nombre:</strong> <span th:text="${usuario.nombre}">Luis Teran</span></p>
+        <p><strong>Cédula:</strong> <span th:text="${usuario.cedula}">17140325871</span></p>
+        <p><strong>Correo:</strong> <span th:text="${usuario.correo}">lteran@gmail.com</span></p>
+    </article>
+
+    <p>Endpoint REST: <a href="/api/v1/usuarios">/api/v1/usuarios</a></p>
+</main>
+</body>
+</html>

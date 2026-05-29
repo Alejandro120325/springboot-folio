@@ -1147,6 +1147,23 @@ aside ul li a:hover {
     box-shadow: 0 0 0 3px rgba(212, 175, 106, 0.2);
 }
 .form-grupo small { display: block; color: var(--color-texto-suave); font-size: 0.78rem; margin-top: 0.3rem; }
+.form-grupo small.mensaje-campo {
+    font-weight: 600;
+    min-height: 1.1rem;
+    transition: var(--transicion);
+}
+.form-grupo small.mensaje-campo.exito { color: #7ee08a; }
+.form-grupo small.mensaje-campo.error { color: #ff8b88; }
+.form-grupo input.input-valido {
+    border-color: #2ea043;
+    box-shadow: 0 0 0 3px rgba(46, 160, 67, 0.18);
+}
+.form-grupo input.input-invalido {
+    border-color: #da3633;
+    box-shadow: 0 0 0 3px rgba(218, 54, 51, 0.18);
+}
+body.light .form-grupo small.mensaje-campo.exito { color: #1b6b2c; }
+body.light .form-grupo small.mensaje-campo.error { color: #a4231e; }
 
 .form-radios { display: flex; flex-wrap: wrap; gap: 1.2rem; padding: 0.5rem 0; }
 .form-radios label {
@@ -2749,7 +2766,6 @@ td:first-child, th:first-child {
     display: block !important;
     min-width: 44px !important;
 }
-
 
 
 
